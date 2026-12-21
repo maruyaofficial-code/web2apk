@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Web2APK — URL / HTML to APK</title>
+  <meta name="description" content="Turn any URL or HTML into an installable Android APK.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%234f46e5'/%3E%3Cstop offset='1' stop-color='%23d946ef'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='14' fill='url(%23g)'/%3E%3Ctext x='32' y='42' font-family='monospace' font-weight='700' font-size='24' fill='white' text-anchor='middle'%3E%26lt;/%26gt;%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <div class="bg-glow bg-glow-1"></div>
+  <div class="bg-glow bg-glow-2"></div>
+
+  <div class="wrap">
+    <header class="hero">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="8 7 3 12 8 17"></polyline>
+            <polyline points="16 7 21 12 16 17"></polyline>
+            <line x1="13.5" y1="4.5" x2="10.5" y2="19.5"></line>
+          </svg>
+        </div>
+        <div>
+          <h1>Web2APK</h1>
+          <p class="tagline">Paste a URL or HTML — get an installable Android APK.</p>
+        </div>
+      </div>
+    </header>
+
+    <main class="card">
+      <div class="tabs" role="tablist" aria-label="Source type">
+        <button class="tab active" id="tab-url" role="tab" aria-selected="true" data-mode="url">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="10"></circle>
+            <line x1="2" y1="12" x2="22" y2="12"></line>
+            <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path>
+          </svg>
+          Website URL
+        </button>
+        <button class="tab" id="tab-html" role="tab" aria-selected="false" data-mode="html">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="16 18 22 12 16 6"></polyline>
+            <polyline points="8 6 2 12 8 18"></polyline>
+          </svg>
+          HTML Code
+        </button>
+      </div>
+
+      <form id="form" novalidate>
+        <section class="panel" id="panel-url">
+          <label class="field-label" for="url">Website URL</label>
+          <div class="input-shell">
+            <svg class="input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path>
+              <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path>
+            </svg>
+            <input type="text" id="url" inputmode="url" autocomplete="off" spellcheck="false"
+                   placeholder="https://example.com" maxlength="4096">
+          </div>
+          <p class="hint">The site loads inside a full-screen WebView with JavaScript, cookies and file uploads enabled.</p>
+        </section>
+
+        <section class="panel hidden" id="panel-html">
+          <div class="label-row">
+            <label class="field-label" for="html">HTML</label>
+            <div class="label-actions">
+              <button type="button" class="mini-btn" id="load-html-btn">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                  <polyline points="17 8 12 3 7 8"></polyline>
+                  <line x1="12" y1="3" x2="12" y2="15"></line>
+                </svg>
+                Load .html file
+              </button>
+              <input type="file" id="html-file" accept=".html,.htm,text/html" hidden>
+            </div>
+          </div>
+          <div class="textarea-shell" id="html-drop">
+            <textarea id="html" spellcheck="false" placeholder="<!doctype html>
+<html>
+  <head><meta name="viewport" content="width=device-width, initial-scale=1"></head>
+  <body>
+    <h1>Hello, Android!</h1>
+  </body>
+</html>"></textarea>
+            <div class="drop-overlay" id="drop-overlay">Drop your .html file here</div>
+          </div>
+          <div class="hint-row">
+            <p class="hint">Bundled offline as <code>assets/index.html</code>. You can also drag &amp; drop an .html file here.</p>
+            <span class="char-count" id="char-count">0 chars</span>
+          </div>
+        </section>
+
+        <div class="divider"></div>
+
+        <div class="grid-2">
+          <div>
+            <label class="field-label" for="appName">App name</label>
+            <input type="text" id="appName" class="text-input" maxlength="50" autocomplete="off"
+                   placeholder="My Web App">
+          </div>
+          <div>
+            <label class="field-label" for="packageName">Package name <span class="optional">optional</span></label>
+            <input type="text" id="packageName" class="text-input mono" maxlength="100" autocomplete="off" spellcheck="false"
+                   placeholder="com.web2apk.myapp">
+          </div>
+        </div>
+
+        <div class="grid-3">
+          <div>
+            <label class="field-label" for="orientation">Orientation</label>
+            <div class="select-shell">
+              <select id="orientation">
+                <option value="auto" selected>Auto rotate</option>
+                <option value="portrait">Portrait</option>
+                <option value="landscape">Landscape</option>
+              </select>
+              <svg class="select-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="6 9 12 15 18 9"></polyline>
+              </svg>
+            </div>
+          </div>
+
+          <div>
+            <span class="field-label">Display</span>
+            <label class="toggle-row" for="fullscreen">
+              <span class="toggle">
+                <input type="checkbox" id="fullscreen">
+                <span class="toggle-track"><span class="toggle-thumb"></span></span>
+              </span>
+              <span class="toggle-text">Fullscreen<small>Hide the status bar</small></span>
+            </label>
+          </div>
+
+          <div>
+            <span class="field-label">App icon</span>
+            <div class="icon-row">
+              <div class="icon-preview" id="icon-preview">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect x="3" y="3" width="18" height="18" rx="5"></rect>
+                  <circle cx="8.5" cy="8.5" r="1.5"></circle>
+                  <path d="M21 15l-5-5L5 21"></path>
+                </svg>
+              </div>
+              <div class="icon-actions">
+                <button type="button" class="mini-btn" id="icon-btn">Choose image</button>
+                <button type="button" class="mini-btn ghost hidden" id="icon-clear">Remove</button>
+                <input type="file" id="icon-file" accept="image/png,image/jpeg,image/webp" hidden>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <button type="submit" class="build-btn" id="build-btn">
+          <span class="btn-label">
+            <span id="btn-text">Generate APK</span>
+            <svg id="btn-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <line x1="5" y1="12" x2="19" y2="12"></line>
+              <polyline points="12 5 19 12 12 19"></polyline>
+            </svg>
+          </span>
+          <span class="spinner hidden" id="btn-spinner" aria-hidden="true"></span>
+        </button>
+      </form>
+
+      <div class="alert hidden" id="error-box" role="alert">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="10"></circle>
+          <line x1="12" y1="8" x2="12" y2="12"></line>
+          <line x1="12" y1="16" x2="12.01" y2="16"></line>
+        </svg>
+        <span id="error-text"></span>
+      </div>
+
+      <section class="result hidden" id="result" aria-live="polite">
+        <div class="result-head">
+          <div class="result-check">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="20 6 9 17 4 12"></polyline>
+            </svg>
+          </div>
+          <div>
+            <h2>Your APK is ready</h2>
+            <p class="result-file" id="result-file">app.apk</p>
+          </div>
+        </div>
+
+        <dl class="meta-grid" id="meta-grid"></dl>
+
+        <div class="result-actions">
+          <a class="download-btn" id="download-btn" download>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+              <polyline points="7 10 12 15 17 10"></polyline>
+              <line x1="12" y1="15" x2="12" y2="3"></line>
+            </svg>
+            Download APK
+          </a>
+          <p class="install-tip">Transfer to your Android device and install. You may need to allow <strong>“Install unknown apps”</strong> in your browser or file manager.</p>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <span>Built locally with the Android SDK · min Android 7.0 (API 24) · target Android 14 (API 34)</span>
+      <span>APKs are debug-signed for sideloading — not for Play Store distribution.</span>
+    </footer>
+  </div>
+
+  <script src="/app.js"></script>
+</body>
+</html>

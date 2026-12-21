@@ -1,0 +1,13 @@
+{
+  "name": "web2apk",
+  "version": "1.0.0",
+  "description": "Web app that turns a URL or pasted HTML into an installable Android APK",
+  "main": "server.js",
+  "private": true,
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

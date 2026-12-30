@@ -487,6 +487,12 @@ select option { background: #171a2e; color: var(--text); }
   word-break: break-word;
 }
 .alert svg { width: 18px; height: 18px; flex: 0 0 auto; margin-top: 1px; }
+.alert.warn {
+  margin: 0 0 20px;
+  background: rgba(251, 191, 36, 0.1);
+  border-color: rgba(251, 191, 36, 0.35);
+  color: #fcd34d;
+}
 
 /* ---------- Result ---------- */
 

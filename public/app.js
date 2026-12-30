@@ -28,6 +28,8 @@
     btnSpinner: $('btn-spinner'),
     errorBox: $('error-box'),
     errorText: $('error-text'),
+    serverWarning: $('server-warning'),
+    serverWarningText: $('server-warning-text'),
     result: $('result'),
     resultFile: $('result-file'),
     metaGrid: $('meta-grid'),
@@ -36,13 +38,14 @@
 
   const state = {
     mode: 'url',
-    iconDataUrl: null,
+    iconDensities: null,
     building: false,
     objectUrl: null,
   };
 
   const DEFAULT_ICON_SVG = els.iconPreview.innerHTML;
   const MAX_ICON_BYTES = 3 * 1024 * 1024;
+  const ICON_DENSITIES = { mdpi: 48, hdpi: 72, xhdpi: 96, xxhdpi: 144, xxxhdpi: 192 };
 
   // ---------- helpers ----------
 
@@ -234,23 +237,59 @@
       showError('Icon must be smaller than 3 MB.');
       return;
     }
-    const reader = new FileReader();
-    reader.onload = () => {
-      state.iconDataUrl = String(reader.result || '');
-      els.iconPreview.innerHTML = '';
-      const img = document.createElement('img');
-      img.alt = 'App icon preview';
-      img.src = state.iconDataUrl;
-      els.iconPreview.appendChild(img);
-      els.iconClear.classList.remove('hidden');
-      clearError();
+    // Icons are center-cropped and resized to each launcher density on a
+    // canvas in the browser, so the server needs no image library (Pillow etc.).
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      try {
+        const side = Math.min(img.naturalWidth, img.naturalHeight);
+        if (!side) throw new Error('empty image');
+        const sx = (img.naturalWidth - side) / 2;
+        const sy = (img.naturalHeight - side) / 2;
+        const master = document.createElement('canvas');
+        master.width = 512;
+        master.height = 512;
+        const mctx = master.getContext('2d');
+        mctx.imageSmoothingEnabled = true;
+        mctx.imageSmoothingQuality = 'high';
+        mctx.drawImage(img, sx, sy, side, side, 0, 0, 512, 512);
+
+        const densities = {};
+        for (const [density, size] of Object.entries(ICON_DENSITIES)) {
+          const c = document.createElement('canvas');
+          c.width = size;
+          c.height = size;
+          const ctx = c.getContext('2d');
+          ctx.imageSmoothingEnabled = true;
+          ctx.imageSmoothingQuality = 'high';
+          ctx.drawImage(master, 0, 0, 512, 512, 0, 0, size, size);
+          densities[density] = c.toDataURL('image/png');
+        }
+        state.iconDensities = densities;
+
+        els.iconPreview.innerHTML = '';
+        const preview = document.createElement('img');
+        preview.alt = 'App icon preview';
+        preview.src = densities.xxxhdpi;
+        els.iconPreview.appendChild(preview);
+        els.iconClear.classList.remove('hidden');
+        clearError();
+      } catch (_) {
+        showError('Could not process that image. Try a square PNG or JPG.');
+      } finally {
+        URL.revokeObjectURL(url);
+      }
     };
-    reader.onerror = () => showError('Could not read that image.');
-    reader.readAsDataURL(file);
+    img.onerror = () => {
+      URL.revokeObjectURL(url);
+      showError('Could not read that image. Try a PNG or JPG file.');
+    };
+    img.src = url;
   });
 
   els.iconClear.addEventListener('click', () => {
-    state.iconDataUrl = null;
+    state.iconDensities = null;
     els.iconPreview.innerHTML = DEFAULT_ICON_SVG;
     els.iconClear.classList.add('hidden');
   });
@@ -335,7 +374,7 @@
       payload.html = h;
     }
 
-    if (state.iconDataUrl) payload.icon = state.iconDataUrl;
+    if (state.iconDensities) payload.icon = state.iconDensities;
 
     setLoading(true);
     try {
@@ -392,9 +431,29 @@
     refreshPlaceholders();
   });
 
+  // ---------- server toolchain check ----------
+
+  async function checkServerToolchain() {
+    try {
+      const res = await fetch('/api/health', { cache: 'no-store' });
+      if (!res.ok) return;
+      const data = await res.json();
+      const tc = data && data.toolchain;
+      if (tc && !tc.ok) {
+        const missing = Array.isArray(tc.missing) ? tc.missing : [];
+        els.serverWarningText.textContent =
+          'This build server is missing the Android toolchain' +
+          (missing.length ? ' (' + missing.join(', ') + ')' : '') +
+          '. Serverless hosts like Vercel cannot compile APKs — run locally with "npm start" or deploy the included Dockerfile.';
+        els.serverWarning.classList.remove('hidden');
+      }
+    } catch (_) {}
+  }
+
   // ---------- init ----------
 
   updateCharCount();
   refreshPlaceholders();
   setMode('url');
+  checkServerToolchain();
 })();

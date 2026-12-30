@@ -2,10 +2,7 @@
 
 const http = require('http');
 const fs = require('fs');
-const fsp = fs.promises;
 const path = require('path');
-const os = require('os');
-const crypto = require('crypto');
 
 const {
   buildApk,
@@ -20,6 +17,7 @@ const PUBLIC_DIR = path.join(__dirname, 'public');
 const MAX_BODY = 8 * 1024 * 1024;
 const MAX_HTML_BYTES = 4 * 1024 * 1024;
 const MAX_ICON_BYTES = 3 * 1024 * 1024;
+const ICON_DENSITIES = ['mdpi', 'hdpi', 'xhdpi', 'xxhdpi', 'xxxhdpi'];
 
 const MIME = {
   '.html': 'text/html; charset=utf-8',
@@ -97,15 +95,39 @@ function normalizeUrl(raw) {
   return { url: u.toString(), host: u.hostname };
 }
 
-function parseDataUrlIcon(dataUrl) {
-  if (typeof dataUrl !== 'string') return { error: 'Invalid icon' };
-  const m = /^data:image\/(png|jpeg|jpg|webp);base64,([A-Za-z0-9+/=\s]+)$/.exec(dataUrl);
-  if (!m) return { error: 'Icon must be a PNG, JPG or WebP image' };
-  const extMap = { png: 'png', jpeg: 'jpg', jpg: 'jpg', webp: 'webp' };
-  const buf = Buffer.from(m[2], 'base64');
-  if (buf.length === 0) return { error: 'Icon is empty' };
-  if (buf.length > MAX_ICON_BYTES) return { error: 'Icon must be smaller than 3 MB' };
-  return { buffer: buf, ext: extMap[m[1]] };
+function parsePngDataUrl(value, label) {
+  if (typeof value !== 'string') return { error: `${label} must be a PNG data URL` };
+  const m = /^data:image\/png;base64,([A-Za-z0-9+/=\s]+)$/.exec(value);
+  if (!m) return { error: `${label} must be a PNG data URL` };
+  const buf = Buffer.from(m[1], 'base64');
+  if (buf.length < 8 || buf[0] !== 0x89 || buf[1] !== 0x50 || buf[2] !== 0x4e || buf[3] !== 0x47) {
+    return { error: `${label} is not a valid PNG image` };
+  }
+  if (buf.length > MAX_ICON_BYTES) return { error: `${label} is too large (max 3 MB)` };
+  return { buffer: buf };
+}
+
+// Accepts either a single PNG data URL (used for every density) or an object
+// keyed by density: { mdpi, hdpi, xhdpi, xxhdpi, xxxhdpi } of PNG data URLs.
+// The web UI pre-resizes icons on a canvas, so no server-side image library is needed.
+function parseIcons(icon) {
+  if (icon == null) return { iconBuffers: null };
+  if (typeof icon === 'string') {
+    const r = parsePngDataUrl(icon, 'Icon');
+    if (r.error) return r;
+    const iconBuffers = {};
+    for (const d of ICON_DENSITIES) iconBuffers[d] = r.buffer;
+    return { iconBuffers };
+  }
+  if (typeof icon !== 'object' || Array.isArray(icon)) return { error: 'Invalid icon payload' };
+  const iconBuffers = {};
+  for (const d of ICON_DENSITIES) {
+    if (!icon[d]) return { error: `Icon is missing the "${d}" variant` };
+    const r = parsePngDataUrl(icon[d], `Icon (${d})`);
+    if (r.error) return r;
+    iconBuffers[d] = r.buffer;
+  }
+  return { iconBuffers };
 }
 
 function deriveAppName(input, mode, host) {
@@ -175,17 +197,14 @@ async function handleBuild(req, res) {
     : 'auto';
   const fullscreen = payload.fullscreen === true;
 
-  let iconTmp = null;
-  try {
-    let iconPath = null;
-    if (payload.icon) {
-      const parsed = parseDataUrlIcon(payload.icon);
-      if (parsed.error) return sendJson(res, 400, { error: parsed.error });
-      iconTmp = path.join(os.tmpdir(), `web2apk-icon-${crypto.randomUUID()}.${parsed.ext}`);
-      await fsp.writeFile(iconTmp, parsed.buffer);
-      iconPath = iconTmp;
-    }
+  let iconBuffers = null;
+  if (payload.icon != null) {
+    const parsed = parseIcons(payload.icon);
+    if (parsed.error) return sendJson(res, 400, { error: parsed.error });
+    iconBuffers = parsed.iconBuffers;
+  }
 
+  try {
     const built = await enqueue(() => buildApk({
       mode,
       url,
@@ -194,7 +213,7 @@ async function handleBuild(req, res) {
       packageName,
       orientation,
       fullscreen,
-      iconPath,
+      iconBuffers,
     }));
 
     const meta = encodeURIComponent(JSON.stringify(built.meta));
@@ -210,12 +229,16 @@ async function handleBuild(req, res) {
   } catch (err) {
     console.error('[build error]', err && err.message ? err.message : err);
     const isValidation = err && err.userError;
+    const tc = checkToolchain();
+    const error = isValidation
+      ? err.message
+      : tc.ok
+        ? 'APK build failed. Check the URL/HTML or server logs.'
+        : `Build server is missing the Android toolchain (${tc.missing.join(', ')}). Serverless hosts like Vercel cannot compile APKs — run locally with "npm start" or deploy the included Dockerfile.`;
     sendJson(res, isValidation ? 400 : 500, {
-      error: isValidation ? err.message : 'APK build failed. Check the URL/HTML or server logs.',
+      error,
       detail: process.env.NODE_ENV === 'development' ? String(err && err.stack || err) : undefined,
     });
-  } finally {
-    if (iconTmp) fsp.unlink(iconTmp).catch(() => {});
   }
 }
 

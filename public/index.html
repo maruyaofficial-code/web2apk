@@ -59,7 +59,17 @@
 
       <form id="form" novalidate>
         <section class="panel" id="panel-url">
-          <label class="field-label" for="url">Website URL</label>
+          <div class="label-row">
+            <label class="field-label" for="url">Website URL</label>
+            <div class="label-actions">
+              <button type="button" class="mini-btn" id="fetch-info-btn">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"></path>
+                </svg>
+                <span id="fetch-info-text">Fetch info</span>
+              </button>
+            </div>
+          </div>
           <div class="input-shell">
             <svg class="input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path>
@@ -68,7 +78,7 @@
             <input type="text" id="url" inputmode="url" autocomplete="off" spellcheck="false"
                    placeholder="https://example.com" maxlength="4096">
           </div>
-          <p class="hint">The site loads inside a full-screen WebView with JavaScript, cookies and file uploads enabled.</p>
+          <p class="hint">The site loads inside a full-screen WebView with JavaScript, cookies and file uploads enabled. Use <strong>Fetch info</strong> to auto-fill the app name and icon from the site.</p>
         </section>
 
         <section class="panel hidden" id="panel-html">
@@ -99,6 +109,33 @@
           <div class="hint-row">
             <p class="hint">Bundled offline as <code>assets/index.html</code>. You can also drag &amp; drop an .html file here.</p>
             <span class="char-count" id="char-count">0 chars</span>
+          </div>
+
+          <div class="assets-block">
+            <div class="label-row">
+              <span class="field-label">Extra files <span class="optional">optional</span></span>
+              <div class="label-actions">
+                <button type="button" class="mini-btn" id="assets-files-btn">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                    <polyline points="17 8 12 3 7 8"></polyline>
+                    <line x1="12" y1="3" x2="12" y2="15"></line>
+                  </svg>
+                  Add files
+                </button>
+                <button type="button" class="mini-btn" id="assets-folder-btn">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path>
+                  </svg>
+                  Add folder
+                </button>
+                <input type="file" id="assets-files" multiple hidden>
+                <input type="file" id="assets-folder" webkitdirectory hidden>
+              </div>
+            </div>
+            <p class="hint">CSS, JS, images and other assets are bundled next to <code>assets/index.html</code> — reference them with relative paths. Picking a folder that contains <code>index.html</code> loads it as the main page.</p>
+            <ul class="asset-list hidden" id="asset-list"></ul>
+            <p class="asset-summary hidden" id="asset-summary"></p>
           </div>
         </section>
 
@@ -162,6 +199,121 @@
           </div>
         </div>
 
+        <details class="advanced" id="advanced">
+          <summary>
+            <span class="summary-title">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <line x1="4" y1="21" x2="4" y2="14"></line>
+                <line x1="4" y1="10" x2="4" y2="3"></line>
+                <line x1="12" y1="21" x2="12" y2="12"></line>
+                <line x1="12" y1="8" x2="12" y2="3"></line>
+                <line x1="20" y1="21" x2="20" y2="16"></line>
+                <line x1="20" y1="12" x2="20" y2="3"></line>
+                <line x1="1" y1="14" x2="7" y2="14"></line>
+                <line x1="9" y1="8" x2="15" y2="8"></line>
+                <line x1="17" y1="16" x2="23" y2="16"></line>
+              </svg>
+              Advanced settings
+              <span class="summary-hint">version, user agent, splash, colors, custom CSS/JS</span>
+            </span>
+            <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="6 9 12 15 18 9"></polyline>
+            </svg>
+          </summary>
+          <div class="advanced-body">
+            <div class="adv-grid">
+              <div>
+                <label class="field-label" for="versionName">Version name</label>
+                <input type="text" id="versionName" class="text-input mono" maxlength="40" autocomplete="off" spellcheck="false" placeholder="1.0">
+              </div>
+              <div>
+                <label class="field-label" for="versionCode">Version code</label>
+                <input type="text" id="versionCode" class="text-input mono" inputmode="numeric" maxlength="10" autocomplete="off" placeholder="1">
+              </div>
+
+              <div>
+                <label class="field-label" for="userAgent">User agent</label>
+                <div class="select-shell">
+                  <select id="userAgent">
+                    <option value="default" selected>Android WebView (default)</option>
+                    <option value="desktop">Desktop Chrome</option>
+                    <option value="custom">Custom…</option>
+                  </select>
+                  <svg class="select-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <polyline points="6 9 12 15 18 9"></polyline>
+                  </svg>
+                </div>
+              </div>
+              <div id="custom-ua-field" class="hidden">
+                <label class="field-label" for="customUserAgent">Custom user agent</label>
+                <input type="text" id="customUserAgent" class="text-input mono" maxlength="500" autocomplete="off" spellcheck="false" placeholder="Mozilla/5.0 (Linux; Android 14) …">
+              </div>
+
+              <div>
+                <span class="field-label">Status bar color</span>
+                <div class="color-field">
+                  <input type="color" id="statusBarColor" value="#4f46e5" aria-label="Status bar color">
+                  <span class="color-value" id="statusBarColorValue">#4F46E5</span>
+                </div>
+              </div>
+              <div>
+                <span class="field-label">Splash background</span>
+                <div class="color-field">
+                  <input type="color" id="splashColor" value="#ffffff" aria-label="Splash background color">
+                  <span class="color-value" id="splashColorValue">#FFFFFF</span>
+                </div>
+              </div>
+
+              <div class="span-2 toggle-grid">
+                <label class="toggle-row" for="javascript">
+                  <span class="toggle">
+                    <input type="checkbox" id="javascript" checked>
+                    <span class="toggle-track"><span class="toggle-thumb"></span></span>
+                  </span>
+                  <span class="toggle-text">JavaScript<small>Run scripts in the WebView</small></span>
+                </label>
+                <label class="toggle-row" for="keepInApp">
+                  <span class="toggle">
+                    <input type="checkbox" id="keepInApp" checked>
+                    <span class="toggle-track"><span class="toggle-thumb"></span></span>
+                  </span>
+                  <span class="toggle-text">Keep links in app<small>Off: other domains open in the browser</small></span>
+                </label>
+                <label class="toggle-row" for="keepScreenOn">
+                  <span class="toggle">
+                    <input type="checkbox" id="keepScreenOn">
+                    <span class="toggle-track"><span class="toggle-thumb"></span></span>
+                  </span>
+                  <span class="toggle-text">Keep screen on<small>Prevent the display from sleeping</small></span>
+                </label>
+                <label class="toggle-row" for="splash">
+                  <span class="toggle">
+                    <input type="checkbox" id="splash">
+                    <span class="toggle-track"><span class="toggle-thumb"></span></span>
+                  </span>
+                  <span class="toggle-text">Splash screen<small>Show icon &amp; app name at launch</small></span>
+                </label>
+                <label class="toggle-row" for="allowMediaPermissions">
+                  <span class="toggle">
+                    <input type="checkbox" id="allowMediaPermissions">
+                    <span class="toggle-track"><span class="toggle-thumb"></span></span>
+                  </span>
+                  <span class="toggle-text">Camera, mic &amp; location<small>Request these permissions from the page</small></span>
+                </label>
+              </div>
+
+              <div>
+                <label class="field-label" for="customCss">Custom CSS <span class="optional">optional</span></label>
+                <textarea id="customCss" class="code-area" spellcheck="false" placeholder="body { background: #111; color: #fff; }"></textarea>
+              </div>
+              <div>
+                <label class="field-label" for="customJs">Custom JS <span class="optional">optional</span></label>
+                <textarea id="customJs" class="code-area" spellcheck="false" placeholder="console.log('injected into every page');"></textarea>
+              </div>
+            </div>
+          </div>
+        </details>
+
         <button type="submit" class="build-btn" id="build-btn">
           <span class="btn-label">
             <span id="btn-text">Generate APK</span>
@@ -173,6 +325,14 @@
           <span class="spinner hidden" id="btn-spinner" aria-hidden="true"></span>
         </button>
       </form>
+
+      <div class="progress hidden" id="progress" aria-live="polite">
+        <div class="progress-head">
+          <span id="progress-title">Building APK…</span>
+          <span class="progress-state" id="progress-state"></span>
+        </div>
+        <ol class="progress-steps" id="progress-steps"></ol>
+      </div>
 
       <div class="alert hidden" id="error-box" role="alert">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
